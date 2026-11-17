@@ -1,0 +1,8 @@
+{
+  "manifest_version": 1,
+  "publisher_repository": "kanan4gh/platform-harness",
+  "publisher_revision": "3ccb71895294d534ed4ba73321f7d9deaa60b890",
+  "source_commit": "3ccb71895294d534ed4ba73321f7d9deaa60b890",
+  "source_repository": "kanan4gh/platform-harness",
+  "source_tag": "v1.8.0"
+}
