@@ -19,7 +19,14 @@ target-version = "py312"
 line-length = 100
 include = ["*.py", ".claude/hooks/*.py", ".codex/hooks/*.py", ".kiro/hooks/*.py", "scripts/*.py"]
 
+[tool.ruff.lint]
+# ruff の既定ルールは版で変わるため明示する。E: pycodestyle(行の長さ E501 を含む)、
+# F: pyflakes、I: import の並び。ハーネスのファイルもこの規則で違反0を保つ
+select = ["E", "F", "I"]
+
 [tool.basedpyright]
+# アプリのコードを置いたら、そのディレクトリ(例: "src")をここへ足す
+# (docs/procedures/tech-stack-switch.md のチェックリスト)
 include = [".claude/hooks", ".codex/hooks", ".kiro/hooks", "tests", "scripts"]
 # フックが scripts/steering_lint.py をimportするための解決パス
 extraPaths = ["scripts"]
