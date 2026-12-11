@@ -10,7 +10,7 @@
       ".claude/README.md": "4356c637ee8eb26ba098f30ac9c5865c06be19545bdd915ced635502fbc1fce6",
       ".claude/agents/doc-reviewer.md": "1cca1623b426c25fb1f1e1ec039d2b53632150392ea4b95a1b0c5cf3effcf368",
       ".claude/agents/implementation-validator.md": "b0c0ad0d126f9e2b9513ce652681c2f7c3f0f34dd9b915c7c82bef0aeca19d56",
-      ".claude/commands/add-feature.md": "636232d4de31e8b3852e10bb72b903c16a456e503e1b993f67e3913c431d0e3d",
+      ".claude/commands/add-feature.md": "df78e9177f1a7be59379a5d97fb7f012ce5869e54822300f5a4cae1da27cc89a",
       ".claude/commands/review-docs.md": "1109b9c76949a2a3511788f33e971b3ad613478ff379c418af0a26d756a3593a",
       ".claude/commands/setup-project.md": "375fbaf0ca34d1cea34bb043374985636ca1607623aadd33c6666a039399c70e",
       ".claude/hooks/remind_tasklist_update.py": "3484b6120de6375f5d003b215ee54e31d92f2ba0958329949978c7f5fb1355ac",
@@ -56,9 +56,9 @@
       "CLAUDE.md": "6aa0d4201ee1da6c661d6939959d49ccd2a82e9a0976ed1237b8b335d3a32492",
       "docs/external-automation-policy.md": "8fdff6a1f6d7e008f4918fb4e123218267b8ca6dff17335a163c9bb1cb207fac",
       "docs/harness-guide.md": "6caa7f5d3b0682124e9433291acb3789206dd89c2eafcf555e48f1916f270bfa",
-      "docs/procedures/add-feature.md": "0a1bb2fadcf15e899939f96476890a318281643d3430acafe6a09363ff51b80c",
-      "docs/procedures/derived-customization.md": "ed5c6d04d00d8e62990ae86cfb1fa95bf96aa834493b5a9c50d1a88efe7041c1",
-      "docs/procedures/derived-project-rollout.md": "eca24423e7c612548116f2fc80cd59a85598e44c35df901f30def670e989837b",
+      "docs/procedures/add-feature.md": "4d1addc2c3e4a3a25e811f3d095bf606e66e5383d38676b56637cd6a2e019ccb",
+      "docs/procedures/derived-customization.md": "dcbbe72f91ca5d1994ac01904ceb9d742e1317cf0746f333ab7297e50462e394",
+      "docs/procedures/derived-project-rollout.md": "20c68e639b9a4265963b039392bd28a6320e1a264dc696a70e3e5ee0ed45ad76",
       "docs/procedures/distill.md": "0af34222c7e4a7cf40002a9bda41920d1356d7677e2810a9d5561299e1183d7e",
       "docs/procedures/harness-acceptance.md": "23389e390bb4f066086db45c59985a5b30726676e2014cd350e8f657e67d218d",
       "docs/procedures/review-docs.md": "f210dd0568d753ae9348d5ba32ac2cfd97bad2bb66ffa23867cc5b1a39722410",
@@ -91,8 +91,8 @@
   },
   "manifest_version": 2,
   "publisher_repository": "kanan4gh/platform-harness",
-  "publisher_revision": "01d32752319fb008e59cd34dcb9bba27f804b5de",
-  "source_commit": "01d32752319fb008e59cd34dcb9bba27f804b5de",
+  "publisher_revision": "126c0017ff9b6fb2d907cefc8e14f68f776a4957",
+  "source_commit": "126c0017ff9b6fb2d907cefc8e14f68f776a4957",
   "source_repository": "kanan4gh/platform-harness",
-  "source_tag": "v1.11.0"
+  "source_tag": "v1.11.1"
 }
