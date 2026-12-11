@@ -8,7 +8,7 @@
 - 台帳登録だけで展開を開始しない。G0でユーザーが対象remoteを指定する。
 - 対象リポジトリ内に独立Issue・steering・feature branchを作り、実行・承認・履歴を対象remoteへ閉じ込める。
 - dirtyな既存checkoutを清掃・stash・上書きして移行を始めない。最新baseからclean worktreeまたはclean cloneを用意する。
-- プロダクト固有層、技術スタック固有層、ハーネス固有差分を正典コピーで暗黙に上書きしない。
+- プロダクトの情報と技術スタック（永続的ドキュメント）、ハーネス固有差分を正典コピーで暗黙に上書きしない。
 - GitHub Actions自動run、GitHub APIに依存する自動同期、有料LLM headless modeを必須経路にしない。
 
 ## 実行主体と権限
@@ -55,7 +55,7 @@ G2はG1で裁定できなかった実競合がある場合だけ停止する。�
 4. ローカルcheckoutのdirty / ahead / behind、active Issue / PR / branchを確認する。
 5. 同一remoteの複数checkoutがある場合、勝手に統合せず、参照用・作業用・除外を区別する。
 6. 同期元platform-harness release tagとcommitを確認する。未リリースmainを同期元にしない。
-   - あわせて**前回の同期元**（対象が今の内容を取り込んだrelease）も確認する。対象の過去の展開完了記録、台帳の`Last source`、`.platform-harness-source.json`（配布テンプレートから作成し、まだ同期していない場合）の順に調べる。確定できなければ`不明`と記録する。
+   - あわせて**前回の同期元**（対象が今の内容を取り込んだrelease）も確認する。対象の過去の展開完了記録、台帳の`Last source`、`.platform-harness-source.json`の`source_tag`の順に調べる。`.platform-harness-source.json`は、配布テンプレートから作成した派生と、この記録を同期で置き換えるようになった版（チェックサムの記録`harness_checksums`を持つ版）以降を取り込んだ派生では、最後に取り込んだreleaseを表す。それより前の版で同期した派生では、作成時のreleaseのままのことがある。確定できなければ`不明`と記録する。
    - 対象に`.github/workflows/`のワークフローがあれば、`gh workflow list --all`で状態を調べ、有効なら利用者が意図したものかを確認する。どちらも記録し、マージ後の確認（フェーズ5）で使う。
 7. clean worktreeまたはclean cloneの方式と予定pathを記録する。branch付き作業場所は、阻害要因の解消とbase OIDの再確認後、対象側Issueを作成してから確保する。
 
@@ -78,6 +78,7 @@ activeな移行PRや同じ正典ファイルを変更するbranchがある場合
 - 前回の同期元: platform-harness vX.Y.Z / SHA（確定できなければ「不明」）
 - 任意ワークフロー: path / 有効・無効 / 有効なら利用者の意図（なければ「なし」）
 - bootstrap executor: Claude Code / Codex / Kiro / other
+- 取り込みの経路: 手で同期 / copier（版）と、copierなら「使ってよい条件」（フェーズ3）を満たす根拠
 - 作業隔離: worktreeまたはclean cloneの方式と予定path（作成後に確定pathを記録）
 ```
 
@@ -91,10 +92,16 @@ activeな移行PRや同じ正典ファイルを変更するbranchがある場合
    - **前回の同期元と対象の差分**: 派生側の変更
    - **前回の同期元と今回の同期元の差分**: 正典側の更新。派生側の変更として扱わない
    - 前回の同期元が`不明`なら、今回の同期元と対象の差分だけでは2つを区別できない。記録にも「想定済みの差分」にもない差分は`Merge manually`とし、G2で確認する。
+   - 削除・改名・配布から外れたpathを派生が変えていないかは、フェーズ3の「取り込みの前後の確認」の事前の確認で調べる。手で同期する経路では、この調査の中で行う（copierの経路で行う時期は同じ節に従う）。
 6. bootstrap executorとauthority handoff時点を計画へ明記する。
 7. G1で人が計画を承認した後、実装を開始する。
 
 ## フェーズ2: 同期manifestとG2競合裁定
+
+どちらの取り込みの経路（フェーズ3。経路はpreflightで記録する）でも、次の同期manifestを作り、G2で競合を裁定する。作る時期は経路で違う。
+
+- 手で同期する経路: manifestはフェーズ1の項目5の調査から作る取り込みの計画で、G1で承認する。
+- copierの経路: G1では、経路と版、取り込みの前に行う作業（版ごとの移行のうち取り込みの前の手順）を承認する。manifestは、取り込みの結果と事前の確認から取り込みの後に作る記録である。衝突したpathと、事前の確認で`Merge manually`としたpathは、G1で裁定していない実競合として、G2で裁定する。
 
 ```markdown
 ## 同期manifest
@@ -116,29 +123,96 @@ activeな移行PRや同じ正典ファイルを変更するbranchがある場合
 ```
 
 - `Preserve`は対象リポジトリを正とする。
-- `Replace`と`Add`はrelease tagの内容を正とし、コピー元commitを記録する。
+- `Replace`と`Add`は、**同期元releaseの配布物**（配布テンプレートの、そのreleaseに対応するcommit。または`platform-harness`の配布の手順でそのrelease tagから生成したもの）の内容を正とし、コピー元（配布物のcommit、またはrelease tagと生成の記録）を記録する。正典のrelease tagから直接コピーしない。配布時の変換があるファイルでは内容が違い、ハーネスゾーンの同一性の検査（`derived-customization.md`の「ハーネスゾーンの同一性の検査」）が同期の直後に落ちるためである。
 - `Merge manually`はG2で選択肢を提示する。ユーザー裁定前に片方を上書きしない。
 - `Exclude`は読み取り・コピー・コミットが不要な実行時資産を含む。秘密情報の内容を記録しない。
 - manifest変更が承認済み計画を実質的に変える場合は、design / tasklistへ理由を記録して再承認する。
 - manifestでは各具体pathまたは明示した文書sectionをちょうど1分類へ割り当てる。親directoryを分類する場合は例外subpathを同じ行で除外し、別分類との包含・重複を残さない。
 - **分類の初期案は、配布物の各pathの持ち主（ゾーン）から導く。** 配布物の各pathのゾーン（ハーネス・プロジェクト・混在）は、同期元releaseの`distribution/template-manifest.json`の`zones`で確認する。所属の一覧の正はmanifestであり、`zones`にないpathにゾーンを推測で割り当てない。同期元releaseのmanifestに`zones`がない（`schema_version`が2より前の）場合は、従来どおりファイルごとに分類を決め、G1で確認する。ゾーンと分類の対応、混在ゾーンのファイルの統合の仕方は、`derived-customization.md`の「想定済みの差分」に従う。派生ごとの記録との優先関係は、下の「派生固有差分の記録の使い方」に従う。
 - **正典で削除されたpath**は、派生で変えていなければ`Replace`とし、行に「正典で削除（対象からも削除）」と書く。**正典で改名されたpath**は、派生で変えていなければ、旧pathを`Replace`（「新pathへ改名（旧pathを削除）」と書く）、新pathを`Add`とする。どちらも派生で変えていれば`Merge manually`とする。
+- **配布から外れたpath**（前回の同期元の配布物にあって、今回の同期元の配布物にないpath。正典には残っていてもよい）は、派生で変えていなければ`Replace`とし、行に「配布から外れた（対象からも削除）」と書く。派生で変えていれば`Merge manually`とする。前回の同期元が`不明`なら、今回の同期元の`distribution/template-manifest.json`の`include_paths`にない、正典由来のpathを候補にしてG1で確認する。
+  - そのpathを対象にした`docs/derived-deviations.md`の行は、同じ同期で消す（記録自体は`Preserve`のまま、行だけを直す）。
+- **`.platform-harness-source.json`**（配布物の出所とチェックサムの記録。`distribution/template-manifest.json`の`zones`には宣言されない）は、毎回`Replace`とし、同期元releaseの配布物の版で置き換える。派生で書き換えない。記録の形は`derived-customization.md`の「ハーネスゾーンの同一性の検査」に従う。
+- 同期の後、ハーネスゾーンの同一性の検査が落ちたファイルは、次のどちらかで直す。
+  - コピー漏れなら、同期元releaseの配布物の版に戻す。
+  - G2で派生の変更を残すと決めたものなら、`docs/derived-deviations.md`に記録する。
 - 対象にだけあり、正典から配布されたことのないpath（`src/`、`tests/app/`等）は`Preserve`とする。プロジェクトの持ち物だが、配布物ではないため、manifestの`zones`には宣言されていない。記録は要らず、G2の対象にもならない。
-- 配布物に含まれない正典専用のファイル（`distribution/`、`tests/distribution/`、`tests/procedures/test_derived_customization.py`等）は、派生へ取り込まず`Exclude`とする。配布の範囲は、同期元releaseの`distribution/template-manifest.json`の`include_paths`で確認する。たとえば`test_derived_customization.py`は正典の記録が空であることを検査するため、派生に入れると、差分を記録した時点で品質ゲートが落ちる。
+- 配布物に含まれない正典専用のファイル（`distribution/`、`tests/distribution/`、正典の目印`.platform-harness-canonical`、`tests/procedures/test_derived_customization.py`等）は、派生へ取り込まず`Exclude`とする。配布の範囲は、同期元releaseの`distribution/template-manifest.json`の`include_paths`で確認する。たとえば`test_derived_customization.py`は正典の記録が空であることを検査するため、派生に入れると、差分を記録した時点で品質ゲートが落ちる。
 
 ### 派生固有差分の記録の使い方
 
-- `docs/derived-deviations.md`の各行と、ゾーンから導いた分類（`derived-customization.md`の「想定済みの差分」）を、manifestの分類の**初期案**にする。同じ対象が両方にあれば、派生の判断である`docs/derived-deviations.md`の行を優先する。正典の変更と競合する場合はG2で裁定し、結果を同じ同期PRで記録へ反映する。
+- `docs/derived-deviations.md`の各行と、ゾーンから導いた分類（`derived-customization.md`の「想定済みの差分」）を、manifestの分類の**初期案**にする。同じ対象が両方にあれば、派生の判断である`docs/derived-deviations.md`の行を優先する（例外は`derived-customization.md`の統合の規則の前文）。正典の変更と競合する場合はG2で裁定し、結果を同じ同期PRで記録へ反映する。
 - 種類が`削除`の行は`Preserve`（ない状態を保つ）とする。親directoryを`Replace`または`Add`に分類するときは、外したpathを同じ行で例外にし、同期で復活させない。
 - 派生側で配布物を変更・削除した差分が、記録にも「想定済みの差分」にもなければ、意図した差分か取り込み漏れかを推測で決めず、`Merge manually`としてG2で裁定する。正典側の更新だけによる差分には当てはめない。
 - **`docs/derived-deviations.md`自体は、対象にない初回だけ`Add`、以後は`Preserve`とする。`Replace`しない**（正典の空の雛形で置き換えると、派生の記録が失われるため）。
-- 初回の`Add`では、`AGENTS.md`の「永続的ドキュメント一覧」への行の追加（`Merge manually`）を同じ同期で行う。片方だけでは`tests/procedures/test_lightweight_path_criteria.py`が落ちる。雛形を追加した後、初回に確認した差分をその表へ追記する。
+- 初回の`Add`では、雛形を追加した後、初回に確認した差分をその表へ追記する。
 
-## フェーズ3: 移行または直接同期
+## フェーズ3: 取り込み（直接同期または移行）
 
-### Direct sync
+差分の取り込みは、手で同期する経路（下の「Direct sync」。正）で行う。下の「copierの経路」の条件をすべて満たす場合だけ、copierの経路で行ってよい。どちらの経路でも、承認ゲート（G0〜G4）、同期manifestを作ってG2で裁定すること（作る時期はフェーズ2の冒頭）、`docs/derived-deviations.md`への記録、フェーズ4以降は変わらない。版ごとの移行（「任意ワークフローの改名」「v1.11.0への移行」）は、どちらの経路でも同じ同期の中で行う。
 
-`current-neutral`な対象では、同期元releaseと対象の共通正典ファイルを比較し、manifestに記載した差分だけを取り込む。既存のプロダクト固有層・技術スタック固有層を丸ごとplatform-harness版へ置換しない。
+### 取り込みの前後の確認（両方の経路）
+
+**事前の確認**: 前回の同期元と今回の同期元の配布物の間で、削除・改名・配布から外れたpathを一覧にし、それを派生が前回の同期元から変えていないかを確かめる。変えていたpathは、フェーズ2の規則どおり`Merge manually`とする。行う時期は経路で違う。
+
+- 手で同期する経路: フェーズ1の項目5の調査の中で行い、結果をmanifestに入れてG1で確認する
+- copierの経路: G1の後、取り込みの前に行う。copierは、削除・配布から外れたpathを、派生で変えていても警告なしに消すためである。結果を取り込みの結果と合わせてmanifestに書き、G2で裁定する
+
+コマンドの例（派生のclean worktreeで実行する。`<前回>`と`<今回>`は、同期元releaseに対応する配布テンプレートのcommitまたはtag）:
+
+```bash
+git -C <配布テンプレートのclone> diff --name-only --no-renames --diff-filter=D <前回> <今回> |
+while read -r file; do
+  echo "削除・改名・配布外: $file"
+  [ -e "$file" ] || continue
+  git -C <配布テンプレートのclone> show "<前回>:$file" | cmp -s - "$file" || echo "  派生で変更あり: $file"
+done
+```
+
+`--no-renames`により、改名は旧pathの削除として出る。出力のすべてのpathが事後の確認の3の検索の対象になり、「派生で変更あり」のpathが`Merge manually`の対象になる。前回の同期元が`不明`ならこのコマンドは使えないため、フェーズ2の「配布から外れたpath」の規則で候補を作る。
+
+**事後の確認**: 取り込みの後、フェーズ4の前に行う。
+
+1. 衝突の印が残っていない（`git grep -n --untracked -e '^<<<<<<< ' -e '^>>>>>>> '`が何も出さない）。
+2. ハーネスゾーンの同一性の検査（`python3 scripts/harness_checksum_lint.py`）が通る。落ちたファイルは、フェーズ2の規則で直す。
+3. 事前の確認で一覧にした削除・改名されたpathへの参照が、残すファイルにない。`.steering/`（履歴）を除いて探し（`git grep -n -F <path> -- . ':!.steering'`）、新しい参照先へ直すか消す。プロジェクトゾーンの文書は配布物で置き換わらないため、参照が残りやすい。
+4. `uv.lock`は、`derived-customization.md`の統合の規則の`uv.lock`の行に従う。
+5. copierの経路では、衝突にならずに自動でマージされたファイルを、取り込みの前のcommitとの差分（`git diff <取り込み前のcommit> -- <path>`）で見る。対象は混在ゾーンのファイルと`docs/derived-deviations.md`（派生の行が残り、雛形の前文の変更だけが入ったこと）である。ハーネスゾーンの自動マージは、2の検査が見る。あわせて、`docs/derived-deviations.md`の種類が`削除`の行のpathが、取り込みの後もないことを確かめる（記録で除いたpathは2の検査が見ないため）。
+
+### Direct sync（手で同期する経路。正）
+
+`current-neutral`な対象では、同期元releaseと対象の共通正典ファイルを比較し、manifestに記載した差分だけを取り込む。既存の永続的ドキュメント（プロダクトの情報と技術スタック）を丸ごとplatform-harness版へ置換しない。
+
+### copierの経路
+
+**使ってよい条件**（この経路の条件はここだけに書く。1つでも欠ければ、手で同期する経路で行う）:
+
+1. 配布テンプレートに、前回と今回の同期元releaseのタグがあり、両方の版にcopierの設定（`copier.yml`と回答ファイルのテンプレート）がある
+2. 前回の同期元が確定している。`不明`だった派生は、G1で前回の同期元を決めた後に限る（決める手がかりは下の「管理下に入れる」）
+3. copierの版を固定し、G1の計画に書く
+
+v1.11.0の時点の配布テンプレートは条件1を満たさない（タグもcopierの設定もない）。条件を満たすかは、preflightで経路を記録するときに確かめる。
+
+**管理下に入れる**（派生に`.copier-answers.yml`がないときだけ。G1の後、事前の確認の前に行う）: 前回の同期元のタグを指定し、既存のファイルをすべて飛ばして、回答ファイルだけを作る。`conflict`と表示された（続けて`skip`と表示される。copier 9.19.1の試作で確かめた）ファイルが、前回の同期元から派生が変えたファイルの一覧になるので、`docs/derived-deviations.md`の記録と照らす。`.copier-answers.yml`だけが増えたことを確かめ、単独でコミットする。
+
+```bash
+copier copy --defaults --vcs-ref <前回の同期元のタグ> -s '**' -s '.*' -s '.*/**' <配布テンプレートのURL> .
+```
+
+前回の同期元が`不明`の派生では、G1の前に、候補の版ごとにこれを一時の写しで流し、`conflict`の少ない版をG1へ候補として示せる。
+
+**取り込み**: G1の後、事前の確認と、版ごとの移行のうち取り込みの前に行う手順（「v1.11.0への移行」の手順2。移した結果をコミットしておく）を終えてから、今回の同期元のタグを指定して取り込む。置き換え・追加・削除（「v1.11.0への移行」の手順3・4のうちファイルの置き換えと削除）は、取り込みが行う。
+
+```bash
+git config merge.conflictStyle diff3
+copier update --defaults --vcs-ref <今回の同期元のタグ>
+```
+
+- `merge.conflictStyle diff3`を設定すると、衝突に前回の同期元の版も示され、G2の材料になる。
+- 衝突（`git status`の未マージのファイル）は`Merge manually`として、G2で裁定する。裁定の前に片方を取らない。
+- copierの`_exclude`や`--exclude`で、派生が外したファイルを指定しない。外したことは`docs/derived-deviations.md`の記録だけで表す。試作では、copierは派生で削除したファイルを作り直さなかったが、新しい版でそのファイルが変わった場合は試していないため、事後の確認の5で確かめる。
+- `.copier-answers.yml`はcopierの作業用の記録で、`_commit`が次の取り込みの起点になる。前回の同期元とチェックサムの記録の正は、`.platform-harness-source.json`である。copierの管理下の派生を手で同期したときは、同じ同期で`_commit`を今回の同期元のタグへ直す。manifestでは配布物でないpathとして`Preserve`とし、この直しだけを行う。
+- 注意（使ってよい条件ではない）。試していないこと: Windowsの改行（`derived-customization.md`の「ハーネスゾーンの同一性の検査」の改行の注意を参照）、`--conflict rej`、新しい版で`uv.lock`が変わる場合。当てはまるときは、G1で手で同期する経路を選ぶか、事後の確認で結果を詳しく見る。
 
 ### 任意ワークフローの改名（`steering-lint.yml` → `local-quality-gate.yml`）
 
@@ -149,10 +223,25 @@ activeな移行PRや同じ正典ファイルを変更するbranchがある場合
 - ワークフローを意図的に外した派生では、新名を追加せず、`Preserve`（ない状態を保つ）とする。記録の対象pathを新名に直す。テストは`Merge manually`とし、旧名がないことの検査を取り込む。
 - 改名すると、GitHubでの有効・無効の設定が引き継がれない可能性がある。マージ後に、preflightで記録した旧名の状態と照合する（フェーズ5）。
 
+### v1.11.0への移行（v1.10.0以前の派生）
+
+v1.11.0で、`AGENTS.md`と`docs/harness-guide.md`はハーネスゾーンになり、`docs/procedures/tech-stack-switch.md`と、文書の文言を確かめるテストの一部は配布から外れ、ローカル品質ゲートにハーネスゾーンの同一性の検査が加わった。v1.10.0以前の配布物から作った派生、またはそれ以前の版で同期した派生が、v1.11.0以降を初めて取り込むときは、どちらの経路でも同じ同期の中で次の順に行う。何をどこへ移すかは`derived-customization.md`の統合の規則に従い、ここには順序だけを書く。
+
+1. **preflightで確かめる**: 前回の同期元（調べ方はフェーズ0の項目6）に加えて、次を記録する。
+   - `.platform-harness-source.json`に`harness_checksums`があるか。なければ、記録を置き換えるまで同一性の検査が落ちる（`derived-customization.md`の「結果と直し方」）。検査も同じ同期で入るため、同期のPRの中で通ればよい
+   - これまでの同期で、正典のrelease tagから直接コピーしたことがあるか（過去の展開完了記録で確かめる）。あれば、配布時の変換があるファイル（同期元releaseのmanifestの`transformations`のpath）が、同一性の検査で「変更」になりうる。フェーズ2の規則どおり、配布物の版に戻す
+2. **派生の内容を移す**: `AGENTS.md`と`docs/harness-guide.md`に派生が書き足した内容を、統合の規則の旧版の`AGENTS.md`・`docs/harness-guide.md`の行に従って、永続的ドキュメントへ移す。manifestでは、移す節を`Merge manually`とする。移し終えるまで、2つを置き換えない（copierの経路では、取り込みの前に移し終えてコミットする）。
+3. **置き換える**: 2つを同期元releaseの配布物の版で置き換える（copierの経路では取り込みが置き換え、衝突はG2で配布物の版を取る）。`docs/derived-deviations.md`に、2つ（またはその節）を対象にした行があれば、内容を移した後で消す（記録の行との優先関係は、統合の規則の前文に従う）。行を残すと、ファイル全体が同一性の検査から外れ続ける（`derived-customization.md`の「差分の記録の読み方」）。
+4. **配布から外れたファイルを扱う**: 事前の確認の結果に従い、フェーズ2の「配布から外れたpath」の規則で扱う。`docs/procedures/tech-stack-switch.md`を前提にした記録の行（切り替えのチェックリストの読み替え等）は、消すか、add-feature手順の「プロダクトの道具の導入」への読み替えに直す。
+5. **参照を直す**: 事後の確認の3に加えて、pathを含まない参照（`AGENTS.md`から消えた節の名前「プロダクト固有層」「技術スタック固有層」と、切り替えのチェックリストへの言及）も、`docs/derived-deviations.md`の行を含めて探す（3の検索では見つからない）。`docs/procedures/tech-stack-switch.md`への参照の直し先は、プロダクトの道具の設定なら`docs/procedures/add-feature.md`の「プロダクトの道具の導入」、アプリのテストの置き場（派生の文書に写した規則を含む）なら`AGENTS.md`の「アプリのテストの置き場」でよい。プロジェクトの文書の直し方は派生が決める。
+6. **記録する**: 展開完了記録の「移行」に、移した内容と移し先を書く。台帳の`Decision / next action`に、v1.11.0への移行を行ったことと経路を書く（`Harness generation`と`Strategy`は変えない）。
+
 ### Migrate then sync
 
-1. 旧正典からプロダクト固有層・技術スタック固有層を抽出する。
-2. 中立`AGENTS.md`へ汎用層と保持した固有層を配置する。
+`AGENTS.md`を持たない旧世代（旧`CLAUDE.md`を正典とする等）の移行である。`AGENTS.md`を持つ派生の版ごとの移行は、上の小節に従う。
+
+1. 旧正典からプロダクト固有の情報と技術スタック固有の設定を抽出する。
+2. 中立`AGENTS.md`を配置し、プロダクトの情報は永続的ドキュメント（概要はPRD）へ、技術スタックは`docs/architecture.md`へ移す。
 3. `docs/procedures/`とtemplatesを導入する。
 4. 旧ハーネス資産を中立手順を参照する薄いアダプタへ移行する。
 5. 必要なClaude / Codex / Kiroアダプタと決定論的品質ゲートを導入する。
@@ -162,7 +251,7 @@ activeな移行PRや同じ正典ファイルを変更するbranchがある場合
 ## フェーズ4: 検証とG3対話型受け入れ
 
 1. 対象固有の既存テスト、lint、型検査を実行する。
-2. 導入したsteering lint、有料自動化lint、アダプタ構造テストを実行する。
+2. 導入したsteering lint、有料自動化lint、アダプタ構造テスト、ハーネスゾーンの同一性の検査を実行する。
 3. docs変更を独立した文脈でレビューし、実装とsteeringの準拠を検証する。
 4. アダプタ・権限・hooks・ハーネス設定(MCPサーバーの有効化・許可を含む)の変更についてG3要否と対象ハーネスを確定する。要否は`add-feature.md`ステップ4の基準(判定の軸と、含める / 含めない設定の範囲)で判定する。G3要の場合は人がIDEまたは対話型CLI受け入れを行うが、実施自体はフェーズ5で状態を`complete`へ遷移し候補ゲートと候補コミットを終えた後に行う。
 5. GitHub Actions自動runと有料LLM headless mode起動が0件であることを記録する。
@@ -181,7 +270,9 @@ activeな移行PRや同じ正典ファイルを変更するbranchがある場合
 ```markdown
 ## 展開完了記録
 - 同期元: platform-harness vX.Y.Z / SHA
+- 経路: 手で同期 / copier（版）
 - 同期対象: [ファイルとセクション]
+- 移行: [版ごとの移行で移した内容と移し先。なければ「なし」]
 - 派生固有差分: [保持・手動統合した内容。`docs/derived-deviations.md`へ反映した行]
 - bootstrap executor: ...
 - authority handoff: commit SHA / 新しい実行ハーネス
