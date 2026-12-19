@@ -36,7 +36,7 @@
       ".claude/skills/repository-structure/guide.md": "f75b3ecac860fad0d8c277b7423f4b22f36b3729f1f96e4c1f8456627f8bbee9",
       ".claude/skills/repository-structure/template.md": "98f326d105f1f05ad4d93aa0e01d14316e042a94e3fd218a2c8acbf68a5466b0",
       ".claude/skills/steering/SKILL.md": "f3399ecd58548129fd4ac3dea19af000bbe11f8bf74f83768645031b45d2198b",
-      ".codex/README.md": "d374ee431551d633e4458f61526e22dc39f090236d790b13aadec08a7fe1cca4",
+      ".codex/README.md": "58bb0b585dd68144a4e1065e77127e0afde603b3600b7d933b4c12bda4b709a7",
       ".codex/agents/doc-reviewer.toml": "703af9ed2be28402ed444f7de4ba703b952a288b309097b007e28fa3cbdc2b9d",
       ".codex/agents/implementation-validator.toml": "381033ece202f75668c7741daf8197f72ef4c2ea6a5c6f33dcbc476377150e37",
       ".github/pull_request_template.md": "3f6dc4c37fee255023d7f94bcbd4057d38109aad228eb5e8d135c453623f3bca",
@@ -57,9 +57,9 @@
       "CLAUDE.md": "6aa0d4201ee1da6c661d6939959d49ccd2a82e9a0976ed1237b8b335d3a32492",
       "docs/external-automation-policy.md": "3fe7abd697e34a51481460e14b836712e60ac69c3b6aca6ce92ef1ab6351f3ad",
       "docs/harness-guide.md": "6caa7f5d3b0682124e9433291acb3789206dd89c2eafcf555e48f1916f270bfa",
-      "docs/procedures/add-feature.md": "9970d32f7203ba8dc437eada13ea3453d56ddff72f6411ab7c2d1fd06622afdd",
+      "docs/procedures/add-feature.md": "6f39ac2f95ea1026c6c061275dc293454aa0a5cd61f7073e0908de57c3ebeb11",
       "docs/procedures/derived-customization.md": "0bc14ac45491dae20d74261b9b914c9286c087e782bbb58fdce8c47054031ea4",
-      "docs/procedures/derived-project-rollout.md": "8029c368bed8f1253a3a77e283177255ba0acf651f0c02b729a14b29c6272b5d",
+      "docs/procedures/derived-project-rollout.md": "fa0f7be58aab611807bd3853336921aacf763edffa25f4dffff1c9799ebb0462",
       "docs/procedures/distill.md": "2cbfe8d190e24049b19fdbf00aab5f29d51daabe8e60312fc8b018bf73e45877",
       "docs/procedures/harness-acceptance.md": "23389e390bb4f066086db45c59985a5b30726676e2014cd350e8f657e67d218d",
       "docs/procedures/review-docs.md": "8c8f41c43c5744f58bf35ff5bce2d0385ed52d8d5196a362d669814c9044b551",
@@ -94,8 +94,8 @@
   },
   "manifest_version": 2,
   "publisher_repository": "kanan4gh/platform-harness",
-  "publisher_revision": "02a5f50c4e0180ee9e3fe3b08b6d0b0febcf6ad0",
-  "source_commit": "02a5f50c4e0180ee9e3fe3b08b6d0b0febcf6ad0",
+  "publisher_revision": "c336d3b96f6997ac94a17998c033949e9f24dda0",
+  "source_commit": "c336d3b96f6997ac94a17998c033949e9f24dda0",
   "source_repository": "kanan4gh/platform-harness",
-  "source_tag": "v1.13.1"
+  "source_tag": "v1.13.2"
 }
