@@ -23,7 +23,7 @@
 
 ## trust要件
 
-`.codex/`配下のエージェント定義は、Codex CLIでプロジェクトをtrustした場合にロードされます。Stopフックと`.codex/hooks.json`は配布しないため、フック固有のtrust承認はありません。初回trustと実機受け入れは`docs/procedures/harness-acceptance.md`に従い、対話型セッションで行います。
+`.codex/`配下のエージェント定義は、Codex CLIでプロジェクトをtrustした場合にロードされます。Stopフックと`.codex/hooks.json`は配布しないため、フック固有のtrust承認はありません。初回trustは対話型セッションで行います。
 
 ## サンドボックスと承認
 
@@ -82,7 +82,6 @@ CodexはStopフックを使いません。未完了の`active`作業があって
 | 項目 | Claude Code | Codex |
 |---|---|---|
 | Stopフック | なし | なし |
-| 編集中のtasklistリマインド | PostToolUseで非強制通知 | なし。tasklistを自律的に即時更新 |
 | サブエージェント | `.claude/agents/*.md` | `.codex/agents/*.toml` |
 
 状態遷移・通常lint・完了lintはハーネス中立スクリプトを共有するため、上記のUI差が成果物の意味を変えることはありません。
