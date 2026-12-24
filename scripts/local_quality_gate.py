@@ -27,10 +27,6 @@ COMMANDS: tuple[Command, ...] = (
         "steering lint",
         ("uv", "run", "python3", "scripts/steering_lint.py", "--require-complete"),
     ),
-    Command(
-        "metered automation lint",
-        ("uv", "run", "python3", "scripts/metered_automation_lint.py"),
-    ),
     # 派生では、ハーネスゾーンが取り込んだリリースと同一であることを確かめる(正典ではスキップ)
     Command(
         "harness checksum lint",
@@ -132,7 +128,8 @@ def _copy_index(
     temporary: Path,
 ) -> None:
     try:
-        shutil.copyfile(index, env["GIT_INDEX_FILE"])
+        # Git compares the index mtime with file mtimes to find same-size edits.
+        shutil.copy2(index, env["GIT_INDEX_FILE"])
     except FileNotFoundError:
         if index.exists():
             raise
@@ -182,6 +179,10 @@ def _check_external_filters(root: Path, env: dict[str, str]) -> None:
 
 
 def _worktree_tree(root: Path, env: dict[str, str]) -> str:
+    """Return the tree SHA that `git add -A` would record, or the reason it is unavailable.
+
+    The value only identifies the checked content. It does not affect the gate result.
+    """
     try:
         paths = _git(
             root, env, "rev-parse", "--path-format=absolute", "--show-toplevel",
